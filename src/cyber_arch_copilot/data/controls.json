@@ -1,0 +1,373 @@
+{
+ "_comment": "Synthetic, original checklist written from public framework documents. Mappings are indicative, not an official crosswalk; verify against the cited sources.",
+ "sources": {
+  "owasp_asvs": "https://owasp.org/www-project-application-security-verification-standard/",
+  "nist_csf": "https://www.nist.gov/cyberframework",
+  "nist_800_53": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+  "cis_v8": "https://www.cisecurity.org/controls/v8"
+ },
+ "controls": [
+  {
+   "id": "CAC-AUTH-01",
+   "title": "Multi-factor authentication for users",
+   "severity": "high",
+   "rule": {
+    "scope": "setting",
+    "attr": "mfa",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V2 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.AA"
+    ],
+    "nist_800_53": [
+     "IA-2(1)"
+    ],
+    "cis_v8": [
+     "6.3-6.5"
+    ]
+   },
+   "recommendation": "Enforce MFA for all interactive and privileged access.",
+   "question": "Is MFA enforced for end users and administrators?"
+  },
+  {
+   "id": "CAC-AUTH-02",
+   "title": "Authenticated service-to-service flows",
+   "severity": "high",
+   "rule": {
+    "scope": "flow",
+    "attr": "auth",
+    "op": "not_in",
+    "value": [
+     "none"
+    ]
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V13 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.AA"
+    ],
+    "nist_800_53": [
+     "IA-3",
+     "AC-3"
+    ],
+    "cis_v8": [
+     "6.1"
+    ]
+   },
+   "recommendation": "Require authentication (OAuth2/OIDC, mTLS, signed tokens) on every flow.",
+   "question": "How is each flow authenticated?"
+  },
+  {
+   "id": "CAC-CRYPTO-01",
+   "title": "Encryption in transit",
+   "severity": "high",
+   "rule": {
+    "scope": "flow",
+    "attr": "protocol",
+    "op": "in",
+    "value": [
+     "https",
+     "tls",
+     "mtls",
+     "ssh",
+     "sftp",
+     "amqps"
+    ]
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V9 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.DS"
+    ],
+    "nist_800_53": [
+     "SC-8"
+    ],
+    "cis_v8": [
+     "3.10"
+    ]
+   },
+   "recommendation": "Use TLS (1.2+) for all flows, including internal ones.",
+   "question": "Which protocol and TLS version does each flow use?"
+  },
+  {
+   "id": "CAC-CRYPTO-02",
+   "title": "Encryption at rest for data stores",
+   "severity": "high",
+   "rule": {
+    "scope": "component",
+    "where": {
+     "type": "datastore"
+    },
+    "attr": "encryption_at_rest",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V6 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.DS"
+    ],
+    "nist_800_53": [
+     "SC-28"
+    ],
+    "cis_v8": [
+     "3.11"
+    ]
+   },
+   "recommendation": "Enable encryption at rest with managed keys.",
+   "question": "Is encryption at rest enabled, and who manages the keys?"
+  },
+  {
+   "id": "CAC-NET-01",
+   "title": "WAF in front of internet-facing components",
+   "severity": "medium",
+   "rule": {
+    "scope": "component",
+    "where": {
+     "internet_facing": true
+    },
+    "attr": "waf",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V14 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.IR"
+    ],
+    "nist_800_53": [
+     "SC-7"
+    ],
+    "cis_v8": [
+     "12"
+    ]
+   },
+   "recommendation": "Place a WAF/reverse proxy in front of exposed components.",
+   "question": "Is a WAF or equivalent in place for each public endpoint?"
+  },
+  {
+   "id": "CAC-NET-02",
+   "title": "Data stores not exposed to the internet",
+   "severity": "critical",
+   "rule": {
+    "scope": "component",
+    "where": {
+     "type": "datastore"
+    },
+    "attr": "internet_facing",
+    "op": "is_false"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V1 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.IR"
+    ],
+    "nist_800_53": [
+     "SC-7"
+    ],
+    "cis_v8": [
+     "12"
+    ]
+   },
+   "recommendation": "Move data stores to a private network segment.",
+   "question": "Is each data store reachable only from private networks?"
+  },
+  {
+   "id": "CAC-LOG-01",
+   "title": "Centralised security logging",
+   "severity": "medium",
+   "rule": {
+    "scope": "setting",
+    "attr": "central_logging",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V7 (4.0.3)"
+    ],
+    "nist_csf": [
+     "DE.CM"
+    ],
+    "nist_800_53": [
+     "AU-2",
+     "AU-6"
+    ],
+    "cis_v8": [
+     "8"
+    ]
+   },
+   "recommendation": "Forward security-relevant logs to a central, tamper-resistant store.",
+   "question": "Where are security events logged and for how long?"
+  },
+  {
+   "id": "CAC-MON-01",
+   "title": "Alerting on security events",
+   "severity": "medium",
+   "rule": {
+    "scope": "setting",
+    "attr": "alerting",
+    "op": "is_true"
+   },
+   "refs": {
+    "nist_csf": [
+     "DE.AE"
+    ],
+    "nist_800_53": [
+     "SI-4"
+    ],
+    "cis_v8": [
+     "13"
+    ]
+   },
+   "recommendation": "Define alert rules and an on-call/response path.",
+   "question": "Who receives alerts and how are they triaged?"
+  },
+  {
+   "id": "CAC-SEC-01",
+   "title": "Secrets in a managed vault",
+   "severity": "high",
+   "rule": {
+    "scope": "setting",
+    "attr": "secrets_manager",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V2.10 (4.0.3)",
+     "V6.4 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.AA"
+    ],
+    "nist_800_53": [
+     "IA-5"
+    ],
+    "cis_v8": [
+     "3"
+    ]
+   },
+   "recommendation": "Store credentials in a secrets manager; no secrets in code or images.",
+   "question": "How are credentials and keys stored and rotated?"
+  },
+  {
+   "id": "CAC-ACC-01",
+   "title": "Role-based least privilege",
+   "severity": "medium",
+   "rule": {
+    "scope": "setting",
+    "attr": "rbac",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V4 (4.0.3)"
+    ],
+    "nist_csf": [
+     "PR.AA"
+    ],
+    "nist_800_53": [
+     "AC-6"
+    ],
+    "cis_v8": [
+     "6.8"
+    ]
+   },
+   "recommendation": "Define roles with least privilege and review them periodically.",
+   "question": "How are roles defined and reviewed?"
+  },
+  {
+   "id": "CAC-REC-01",
+   "title": "Backups for data stores",
+   "severity": "medium",
+   "rule": {
+    "scope": "component",
+    "where": {
+     "type": "datastore"
+    },
+    "attr": "backup",
+    "op": "is_true"
+   },
+   "refs": {
+    "nist_csf": [
+     "PR.DS-11"
+    ],
+    "nist_800_53": [
+     "CP-9"
+    ],
+    "cis_v8": [
+     "11"
+    ]
+   },
+   "recommendation": "Automate and test backups and restores.",
+   "question": "What are the backup frequency, retention and last restore test?"
+  },
+  {
+   "id": "CAC-SDLC-01",
+   "title": "Static analysis in the delivery pipeline",
+   "severity": "medium",
+   "rule": {
+    "scope": "setting",
+    "attr": "sast_in_pipeline",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V14.2 (4.0.3)"
+    ],
+    "nist_csf": [
+     "ID.RA",
+     "PR.PS"
+    ],
+    "nist_800_53": [
+     "SA-11",
+     "RA-5"
+    ],
+    "cis_v8": [
+     "16"
+    ]
+   },
+   "recommendation": "Run SAST on each change and gate on severity.",
+   "question": "Is SAST run on every merge request?"
+  },
+  {
+   "id": "CAC-SDLC-02",
+   "title": "Dependency / component scanning",
+   "severity": "medium",
+   "rule": {
+    "scope": "setting",
+    "attr": "dependency_scanning",
+    "op": "is_true"
+   },
+   "refs": {
+    "owasp_asvs": [
+     "V14.2 (4.0.3)"
+    ],
+    "nist_csf": [
+     "ID.RA"
+    ],
+    "nist_800_53": [
+     "RA-5",
+     "SA-11"
+    ],
+    "cis_v8": [
+     "7",
+     "16"
+    ]
+   },
+   "recommendation": "Scan third-party components and track an SBOM.",
+   "question": "How are third-party component vulnerabilities tracked?"
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+# Fully synthetic example, invented for demonstration.
+system: Demo Shop
+component web [webapp] internet_facing=true waf=false
+component api [service] internet_facing=false
+component orders_db [datastore] encryption_at_rest=true internet_facing=false backup=unknown
+component pay_gateway [external]
+flow user -> web protocol=https auth=none
+flow web -> api protocol=http auth=oauth2
+flow api -> orders_db protocol=tls auth=mtls
+flow api -> pay_gateway protocol=https auth=apikey
+setting mfa=true
+setting central_logging=true
+setting secrets_manager=false
+setting rbac=true
