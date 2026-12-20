@@ -1,162 +1,113 @@
 # cyber-arch-copilot
 
-![python](https://img.shields.io/badge/python-3.9%2B-blue) ![deps](https://img.shields.io/badge/dependencies-stdlib%20only-green) ![tests](https://img.shields.io/badge/tests-24%20passing-brightgreen) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![copilot-studio](https://img.shields.io/badge/Copilot%20Studio-Pattern%20%2B%20Flows-5B5FC7) ![power-automate](https://img.shields.io/badge/Power%20Automate-2%20Cloud%20Flows-0066CC) ![python](https://img.shields.io/badge/python-3.9%2B%20stdlib-blue) ![tests](https://img.shields.io/badge/tests-24%20passing-brightgreen) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Lingua / Language:** [Italiano](#italiano) · [English](#english)
+
+> **Disclaimer (IT/EN):** Progetto personale di portfolio non affiliato a Microsoft, OWASP, NIST o CIS. Le schermate di Microsoft Teams, Copilot Studio e Power Automate sono **ricostruzioni demo pulite e anonimizzate** basate sull'architettura del PoC (istruzioni, topic, Knowledge Base, flussi Power Automate), popolate con dati **interamente sintetici** (`Demo Shop`, `demo-env`, `REQ-2026-0042`, indirizzi `*.example`) e risultati **reali** del motore Python (`examples/sample_architecture.txt`). Nessun logo aziendale, nome reale, email interna o ID tenant è presente nel repository.
+> *Personal portfolio project not affiliated with Microsoft, OWASP, NIST, or CIS. Teams, Copilot Studio, and Power Automate screenshots are clean, anonymized demo reconstructions based on the PoC architecture, using 100% synthetic data and real outputs from the deterministic Python engine. No corporate logos, real names, internal emails, or tenant IDs are included.*
 
 ---
 
 # Italiano
 
 ## Indice
-1. [Problema risolto](#problema-risolto) · 2. [Cosa fa l'agente](#cosa-fa-lagente) · 3. [Architettura](#architettura) · 4. [Installazione](#installazione) · 5. [Uso (CLI e API HTTP)](#uso-cli-e-api-http) · 6. [Pattern Copilot Studio](#pattern-copilot-studio) · 7. [Formato input](#formato-input) · 8. [Output di esempio](#output-di-esempio) · 9. [Estendere](#estendere) · 10. [Sicurezza, dry-run, idempotenza, audit](#sicurezza-dry-run-idempotenza-audit) · 11. [Struttura repo](#struttura-repo) · 12. [Fonti pubbliche](#fonti-pubbliche) · 13. [Contatti](#contatti) · 14. [Licenza](#licenza)
+1. [Cos'è e che problema risolve](#cosè-e-che-problema-risolve) · 2. [Schermate Chatbot, Copilot Studio e Power Automate](#schermate-chatbot-copilot-studio-e-power-automate) · 3. [Architettura](#architettura) · 4. [Le tre modalità conversazionali](#le-tre-modalità-conversazionali) · 5. [Knowledge Base e flussi Power Automate](#knowledge-base-e-flussi-power-automate) · 6. [Estensione Python / API REST](#estensione-python--api-rest) · 7. [Sicurezza, governance e human-in-the-loop](#sicurezza-governance-e-human-in-the-loop) · 8. [Struttura repo](#struttura-repo) · 9. [Fonti pubbliche](#fonti-pubbliche) · 10. [Contatti](#contatti) · 11. [Licenza](#licenza)
 
-## Problema risolto
-Le revisioni di sicurezza architetturali partono quasi sempre da email non strutturate, template distribuiti a mano e checklist applicate manualmente: un processo lento, poco ripetibile e soggetto a dimenticanze. `cyber-arch-copilot` combina un **pattern conversazionale da assistente (stile Copilot Studio)** per il triage iniziale con un **motore deterministico Python** esposto via CLI e API HTTP (`serve`), applicando controlli mappati (in modo indicativo) su OWASP ASVS, NIST CSF 2.0, NIST SP 800-53 r5 e CIS Controls v8. Il risultato produce esiti **pass / fail / open**, raccomandazioni e **domande aperte** per tutto cio' che non e' dichiarato, mantenendo la validazione finale in capo a un architetto umano.
+## Cos'è e che problema risolve
+Le revisioni di sicurezza architetturali partono spesso da email non strutturate, template inviati a mano e checklist applicate manualmente: un processo lento, poco ripetibile e soggetto a dimenticanze.
 
-## Cosa fa l'agente
-Il flusso documentato in [docs/copilot-studio/](docs/copilot-studio/README.md) copre tre scenari operativi:
-* **Modalita' A — Triage guidato**: raccoglie una domanda alla volta le aree informative obbligatorie (progetto, contesto, sponsor, divisione, deadline, impatto business, uso SaaS/SSO/sviluppo custom), converte eventuali incertezze in `TBD`, verifica duplicati in Knowledge Base e invia automaticamente i template richiesti prima dell'upload della tabella flussi.
-* **Modalita' B — Quick Review (Pre-Review)**: valida i campi della tabella flussi (`BLANK`, `TBD`, `INSUFFICIENT`, `WARNING` — fermandosi se mancano dati critici), consulta le Knowledge Source storiche (review passate, linee guida, osservazioni) e invoca `POST /review` sul motore deterministico Python per generare un report strutturato con rischi preliminari e domande aperte per l'architetto.
-* **Modalita' C — Status Lookup (sola lettura)**: verifica in Knowledge Base eventuali esiti gia' registrati o interroga in sola lettura un sub-agente di tracking senza inventare date o stati.
+**`cyber-arch-copilot` nasce come chatbot aziendale realizzato con Microsoft Copilot Studio e Power Automate**, pensato per guidare richiedenti e architetti in linguaggio naturale direttamente in Microsoft Teams (o via web):
+* raccoglie in chat tutte le informazioni obbligatorie di intake (**Modalità A — Triage**);
+* automatizza la preparazione e l'invio dei template pertinenti via **Power Automate** (`PrepareTemplates`);
+* valida la Flows Table compilata, interroga la **Knowledge Base storica** e produce un **Pre-Review Report** con flag di rischio e domande aperte (**Modalità B — Quick Review**);
+* invia al pool di architetti una **Adaptive Card interattiva** su Teams per la presa in carico tracciata (`NotifyArchitect`);
+* risponde in sola lettura sullo stato di avanzamento della review (**Modalità C — Status Lookup**).
 
-Un layer AI opzionale puo' riassumere i findings, ma **non decide mai** esiti, severita' o approvazioni finali.
+Il repository include inoltre un **motore deterministico Python (solo stdlib)** esposto tramite API HTTP (`POST /review`) e CLI, collegabile come **Custom Connector OpenAPI** a Copilot Studio per rendere i controlli di base (`CAC-*`) riproducibili e verificabili. La validazione tecnica e la decisione finale restano **sempre in capo a un architetto umano**.
+
+## Schermate Chatbot, Copilot Studio e Power Automate
+
+### 1. Chat Copilot — Triage Guidato (Modalità A)
+Conversazione in linguaggio naturale stile Microsoft Teams / Copilot Studio: raccolta progressiva delle aree obbligatorie, verifica duplicati in Knowledge Base, gestione esplicita dei `TBD` e invio automatico dei template condizionali (`Flows Table v2.1`, `SSO Questionnaire`, `SSDLC Checklist`).
+
+![Chat Copilot — Modalità A: Triage Guidato](docs/img/01-copilot-chat-triage.png)
+
+### 2. Chat Copilot — Quick Review con output reale del motore (Modalità B)
+L'utente avvia `quick review Demo Shop` e carica la Flows Table compilata. Il chatbot valida i campi, interroga la KB e richiama `POST /review` sul motore Python: i finding `CAC-*`, le evidenze, i riferimenti ai framework e le 4 domande aperte mostrati nella card provengono dall'esecuzione reale su `examples/sample_architecture.txt`.
+
+![Chat Copilot — Modalità B: Quick Review](docs/img/02-copilot-chat-review.png)
+
+### 3. Configurazione Microsoft Copilot Studio (anonimizzata)
+Vista authoring dell'agente `CyberArch Reviewer`: modello (`GPT-5 Auto, preview`), istruzioni di sistema con guardrail anti-allucinazione e regole `F01–F13` integrate, 5 topic (`Quick_Review`, `Triage_Intake`, `Status_Lookup`, topic di sistema), 3 fogli Knowledge Base (`Reviews`, `Remarks`, `Guidelines`), 7 strumenti del PoC (incluso il connettore `ReadTriageFlags` disabilitato e il sub-agente `PMO Tracking Agent`) più il connettore di estensione `CyberArchReviewAPI` (`POST /review`).
+
+![Configurazione Microsoft Copilot Studio](docs/img/03-copilot-studio-config.png)
+
+### 4. Flussi Power Automate & Adaptive Card Teams (anonimizzati)
+Designer del flusso **`NotifyArchitect`** (9 passaggi: trigger da Copilot Studio → `Parse JSON` → iterazione parallela su `flags` e `recommendations` → `Compose` → Adaptive Card Teams con attesa risposta *"Take Ownership"* → condizione → riga Excel di tracking + email Outlook + conferma canale Teams), affiancato dall'anteprima della card e dal riepilogo a 6 passaggi del flusso **`PrepareTemplates`**.
+
+![Flussi Power Automate e Adaptive Card Teams](docs/img/04-power-automate-flow.png)
 
 ## Architettura
+
 ```mermaid
 flowchart LR
-    U[Utente in Chat / Copilot Studio] -->|triage & quick review| CS[Agente Conversazionale<br/>Topic + Guardrail + KB]
-    CS -->|POST /review| API[HTTP Server stdlib<br/>server.py]
-    IN[descrizione architettura CLI] --> P[parser DSL]
-    API --> P
-    P --> M[modello]
-    M --> D[diagramma Mermaid]
-    M --> E[rule engine deterministico]
-    CT[(controls.json)] --> E
-    E --> R[report Markdown / JSON]
-    E -. solo findings .-> AI[LLM opzionale, API OpenAI-compatibile] -.-> R
-    R --> API
-    R --> N[Notifier: stdout / webhook]
-    R --> X[exit code --fail-on]
+    U[Utente / Architetto<br/>Teams o Web Chat] --> CS[Microsoft Copilot Studio<br/>Topic · Guardrail · GPT-5 Auto]
+    CS --> PA1[Power Automate<br/>PrepareTemplates]
+    CS --> KB[(SharePoint / Excel KB<br/>Reviews · Remarks · Guidelines)]
+    CS --> PMO[Connected Agent<br/>PMO Tracking · read-only]
+    CS -->|Custom Connector POST /review| API[Motore Python stdlib<br/>server.py · controlli CAC-*]
+    CS --> PA2[Power Automate<br/>NotifyArchitect]
+    PA1 --> OL[Outlook<br/>Template Drafts]
+    PA2 --> TC[Teams Adaptive Card<br/>Take Ownership]
+    TC --> TR[(Tracking Excel<br/>+ Email Brief)]
 ```
 
-## Installazione
-Solo libreria standard Python (>= 3.9), nessun pacchetto da installare e nessun virtualenv:
+## Le tre modalità conversazionali
+Documentazione dettagliata in [`docs/copilot-studio/`](docs/copilot-studio/README.md):
+* **Modalità A — Triage Automatico**: verifica duplicati in KB, raccoglie una domanda alla volta tutte le aree obbligatorie (descrizione, sponsor, divisione, deadline, impatto business, SaaS, SSO, sviluppo custom), converte eventuali *"Don't know"* in `TBD` e invoca `PrepareTemplates`. *(Nota sul perimetro: non viene assunta l'ingestione automatica degli allegati via mailbox; l'utente carica la Flows Table compilata in chat).*
+* **Modalità B — Quick Review (Pre-Review)**: classifica i campi critici della Flows Table (`BLANK`, `TBD`, `INSUFFICIENT` → stop e richiesta correzioni; `WARNING` → chiarimento), interroga le 3 viste KB e il motore deterministico (`POST /review`), generando un report strutturato con valutazione preliminare non vincolante (`Proceed`, `Proceed with observations`, `Requires clarification`, `Reject`).
+* **Modalità C — Status Lookup (sola lettura)**: consulta prima gli esiti definitivi nella KB storica (`Approved`, `Approved with observations`, `Rejected`); in assenza di esito finale interroga in sola lettura il sub-agente PMO collegato senza inventare date o decisioni.
+
+## Knowledge Base e flussi Power Automate
+* **Knowledge Base strutturata (`reviews_knowledge.xlsx`, dati indicativi PoC)**:
+  * `Reviews` (40+ review storiche indicizzate)
+  * `Remarks` (19+ osservazioni granulari per categoria e severità)
+  * `Guidelines` (29 linee guida trasversali: API, Secrets, Crypto, IAM, Network, SSDLC, TPRM, Privacy)
+* **Flussi Power Automate**:
+  * `PrepareTemplates`: prepara la `Flows Table v2.1` in `/draft/` (sempre), valuta le condizioni `SSO`, `SaaS` e `SSDLC`, allega i questionari pertinenti e invia la mail tramite Outlook.
+  * `NotifyArchitect`: esegue parsing JSON, formatta flag e raccomandazioni, invia la Adaptive Card al pool di architetti, gestisce il click *"Take Ownership"*, registra l'assegnazione e invia brief email + conferma sul canale Teams. *(Timeout, retry e lock concorrente sono evidenziati come punti di hardening pre-produzione).*
+
+## Estensione Python / API REST
+Il motore deterministico (`src/cyber_arch_copilot/`) non ha dipendenze esterne (solo stdlib Python ≥ 3.9), espone `GET /health` e `POST /review` (con `X-API-Key` opzionale via `CAC_API_KEY`) e mappa in modo indicativo 13 controlli `CAC-*` su OWASP ASVS, NIST CSF 2.0, NIST SP 800-53 Rev. 5 e CIS Controls v8.
+
 ```bash
-git clone <url-del-repo> cyber-arch-copilot && cd cyber-arch-copilot
 export PYTHONPATH=src
-python3 -m cyber_arch_copilot list-controls
-```
-
-## Uso (CLI e API HTTP)
-```bash
-# CLI locale
-python3 -m cyber_arch_copilot list-controls
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --no-ai
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --format json --fail-on high --no-ai
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --framework nist_800_53 --output report.md --no-ai
-python3 -m cyber_arch_copilot diagram examples/sample_architecture.txt
-
-# Servizio HTTP stdlib per connettori / azioni agente (POST /review, GET /health)
 export CAC_API_KEY="chiave-segreta-opzionale"
 python3 -m cyber_arch_copilot serve --host 127.0.0.1 --port 8080
 ```
-Chiamata di esempio verso l'API HTTP:
-```bash
-curl -s -X POST http://127.0.0.1:8080/review \
-  -H "Content-Type: application/json" -H "X-API-Key: $CAC_API_KEY" \
-  -d '{"architecture":"system: Demo
-component web [webapp] internet_facing=true waf=false
-flow user -> web protocol=https auth=none","format":"md"}'
-```
-Opzioni di `review`: `--controls` (file JSON di controlli personalizzati), `--framework`, `--format md|json`, `--output`, `--no-ai`, `--fail-on low|medium|high|critical` (exit 1 se c'e' un fail di severita' >= soglia), `--notify stdout|webhook` (`WEBHOOK_URL`). Layer AI: `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`.
 
-### Esempio di conversazione (resa dal motore)
-Screenshot HTML generato dagli output **reali** di `POST /review` su `examples/sample_architecture.txt` (non e' una schermata dell'interfaccia Copilot Studio):
+Per i comandi CLI, gli esempi `curl`, il formato input DSL e gli screenshot da terminale consulta l'appendice tecnica: **[`docs/cli.md`](docs/cli.md)**.
+Test automatici: `/usr/bin/python3 -I -m unittest -v` (24 test superati).
 
-![Esempio di conversazione (resa dal motore)](docs/img/06-conversation-example.png)
-
-### Screenshot CLI e test (output reale dei comandi)
-Elenco controlli:
-
-![list-controls](docs/img/01-list-controls.png)
-
-Review (exit 1 per `--fail-on high`):
-
-![review](docs/img/02-review.png)
-
-Diagramma Mermaid generato:
-
-![diagram](docs/img/03-diagram-json.png)
-
-Report Markdown renderizzato:
-
-![report](docs/img/04-report-rendered.png)
-
-Test:
-
-![tests](docs/img/05-tests.png)
-
-## Pattern Copilot Studio
-La documentazione completa del layer conversazionale si trova in [`docs/copilot-studio/`](docs/copilot-studio/README.md):
-* [Architettura conversazionale, Knowledge Source, azioni/connettori e integrazione API HTTP](docs/copilot-studio/README.md)
-* [Topic e istruzioni di sistema (template generico + guardrail)](docs/copilot-studio/topics-and-instructions.md)
-* [Esempi di conversazione sintetica (Triage, Quick Review, Status)](docs/copilot-studio/conversations.md)
-
-## Formato input
-Una riga per elemento; `#` per i commenti. Dati interamente inventati (`examples/sample_architecture.txt`):
-```text
-system: Demo Shop
-component web [webapp] internet_facing=true waf=false
-component orders_db [datastore] encryption_at_rest=true internet_facing=false backup=unknown
-flow user -> web protocol=https auth=none
-flow api -> orders_db protocol=tls auth=mtls
-setting mfa=true
-setting secrets_manager=false
-```
-Un attributo non dichiarato (o `unknown`) produce un esito `open` con una domanda, non un `pass`.
-
-## Output di esempio
-```text
-Summary: fail=4, pass=5, unknown=4
-| CAC-AUTH-02 Authenticated service-to-service flows | high | FAIL | user->web: auth=none |
-| CAC-NET-02 Data stores not exposed to the internet | critical | PASS | 1 element(s) checked |
-| CAC-REC-01 Backups for data stores | medium | OPEN | orders_db: attribute 'backup' not stated |
-```
-
-## Estendere
-**Nuovo controllo**: aggiungere un oggetto a un file JSON (stessa struttura di `data/controls.json`) e passarlo con `--controls`:
-```json
-{"controls": [{"id": "ORG-01", "title": "Restore tested", "severity": "medium",
-  "rule": {"scope": "setting", "attr": "restore_tested", "op": "is_true"},
-  "refs": {"cis_v8": ["11.5"]}}]}
-```
-**Nuovo canale di notifica (adapter)**: sottoclasse di `Notifier` in `integrations.py`:
-```python
-from cyber_arch_copilot.integrations import Notifier
-
-class TicketNotifier(Notifier):
-    def send(self, title, body, payload=None):
-        ...  # crea un ticket / invia un messaggio con title, body, payload (summary)
-```
-Poi aggiungerlo alle scelte `--notify` in `cli.py`.
-
-## Sicurezza, dry-run, idempotenza, audit
-* Il tool e' **di sola lettura**: non modifica nulla e non apre connessioni se non richieste esplicitamente (LLM / webhook); il server `serve` lega su `127.0.0.1` per default e supporta `X-API-Key` (`CAC_API_KEY`, confronto constant-time).
-* **Idempotente**: stesso input e stessi controlli = stesso report (motore deterministico; AI escludibile con `--no-ai`).
-* L'AI riceve solo i findings e non decide esiti ne' severita'; un errore dell'AI non blocca il risultato deterministico.
-* Nessun segreto nel codice: chiavi solo da variabili d'ambiente.
-* Tracciabilita': ogni finding riporta evidenza, severita' e riferimenti ai framework; `--fail-on` rende l'esito verificabile in pipeline.
+## Sicurezza, governance e human-in-the-loop
+* **Solo pre-review assistita**: il chatbot non approva né rifiuta mai autonomamente un progetto; l'architetto umano conferma o scarta ogni flag.
+* **Anti-allucinazione**: divieto esplicito di inventare progetti simili, date, stati o raccomandazioni assenti dalla KB; distinzione netta tra dati utente, flag automatici e match storici.
+* **Privacy del pool**: il nome dell'architetto non viene comunicato prima della presa in carico confermata.
+* **Motore deterministico e sicuro**: `serve` lega su `127.0.0.1` di default, confronta `X-API-Key` in constant-time, non salva segreti nel codice ed è completamente idempotente. Un layer LLM opzionale riceve solo i findings e non decide mai esiti o severità.
 
 ## Struttura repo
 ```text
-src/cyber_arch_copilot/  cli.py  server.py  model.py (parser+mermaid)  engine.py
-                         report.py  integrations.py  llm.py  prompts.py  data/controls.json
+docs/
+  copilot-studio/   # README, topic/istruzioni, esempi conversazionali
+  img/              # 01..04 schermate Copilot/Studio/Power Automate (+ appendice CLI)
+  architecture.md   # Schema motore Python
+  integration.md    # API HTTP + adapter Notifier
+  cli.md            # Appendice tecnica CLI, API e screenshot terminale
+src/cyber_arch_copilot/   # engine, model, server, report, integrations, llm, cli, controls.json
 examples/sample_architecture.txt
-docs/  architecture.md  integration.md  copilot-studio/*.md  img/*.png
-tests/ test_all.py  test_server.py
+tests/test_all.py  test_server.py
 ```
-Test: `/usr/bin/python3 -I -m unittest -v`
 
 ## Fonti pubbliche
 * OWASP ASVS: https://owasp.org/www-project-application-security-verification-standard/
@@ -167,7 +118,7 @@ Test: `/usr/bin/python3 -I -m unittest -v`
 I controlli sono una sintesi originale; le mappature sono indicative e non costituiscono un crosswalk ufficiale.
 
 ## Contatti
-Per maggiori informazioni scrivere via mail.
+Per maggiori informazioni: **luigidm91@gmail.com**
 
 ## Licenza
 MIT (vedi `LICENSE`). Progetto personale di portfolio scritto da zero da documentazione pubblica.
@@ -177,107 +128,79 @@ MIT (vedi `LICENSE`). Progetto personale di portfolio scritto da zero da documen
 # English
 
 ## Table of contents
-1. [Problem solved](#problem-solved) · 2. [What the agent does](#what-the-agent-does) · 3. [Architecture](#architecture-1) · 4. [Installation](#installation-1) · 5. [Usage (CLI and HTTP API)](#usage-cli-and-http-api) · 6. [Copilot Studio pattern](#copilot-studio-pattern) · 7. [Input format](#input-format) · 8. [Sample output](#sample-output) · 9. [Extending](#extending-1) · 10. [Safety, dry-run, idempotency, audit](#safety-dry-run-idempotency-audit) · 11. [Repo layout](#repo-layout) · 12. [Public sources](#public-sources) · 13. [Contacts](#contacts) · 14. [License](#license)
+1. [What it is & problem solved](#what-it-is--problem-solved) · 2. [Chatbot, Copilot Studio & Power Automate Screenshots](#chatbot-copilot-studio--power-automate-screenshots) · 3. [Architecture](#architecture-1) · 4. [Three conversational modes](#three-conversational-modes) · 5. [Knowledge Base & Power Automate flows](#knowledge-base--power-automate-flows) · 6. [Python Engine / REST API Extension](#python-engine--rest-api-extension) · 7. [Security, governance & human-in-the-loop](#security-governance--human-in-the-loop) · 8. [Repo layout](#repo-layout) · 9. [Public sources](#public-sources) · 10. [Contacts](#contacts) · 11. [License](#license)
 
-## Problem solved
-Architecture security reviews usually start from unstructured emails, manually distributed templates and hand-applied checklists: slow, hard to repeat, with forgotten attributes. `cyber-arch-copilot` pairs a **Copilot Studio-style conversational triage pattern** with a **deterministic Python engine** exposed via CLI and HTTP API (`serve`), applying controls mapped (indicatively) to OWASP ASVS, NIST CSF 2.0, NIST SP 800-53 r5 and CIS Controls v8. It outputs **pass / fail / open** results, recommendations and **open questions** for every unstated attribute while keeping final sign-off strictly with a human architect.
+## What it is & problem solved
+Security architecture reviews commonly start from unstructured emails, manually sent spreadsheets, and ad-hoc checklists: slow, inconsistent, and error-prone.
 
-## What the agent does
-The conversational workflow documented in [docs/copilot-studio/](docs/copilot-studio/README.md) supports three scenarios:
-* **Mode A — Guided Triage**: collects mandatory project areas one question at a time (name, scope, sponsor, division, target date, business-blocking impact, SaaS/SSO/custom dev), converts unknowns to `TBD`, checks for duplicate historical entries, and triggers template delivery before receiving the completed flow table.
-* **Mode B — Quick Review (Pre-Review)**: validates flow fields (`BLANK`, `TBD`, `INSUFFICIENT`, `WARNING` — halting on critical gaps), queries historical knowledge datasets (past reviews, guidelines, observations), and calls `POST /review` on the deterministic Python engine to produce a structured pre-review report and open questions.
-* **Mode C — Status Lookup (Read-Only)**: returns recorded outcomes from the Knowledge Base or delegates read-only to a connected tracking sub-agent without inventing dates or statuses.
+**`cyber-arch-copilot` is built primarily as a conversational chatbot using Microsoft Copilot Studio and Power Automate**, enabling requestors and architects to run intake and pre-reviews in natural language directly in Microsoft Teams (or web chat):
+* guides requestors through mandatory intake areas one question at a time (**Mode A — Triage**);
+* automates template preparation and email dispatch via **Power Automate** (`PrepareTemplates`);
+* validates uploaded Flows Tables, queries historical **Knowledge Base** sheets, and generates a structured **Pre-Review Report** with risk indicators and open questions (**Mode B — Quick Review**);
+* notifies the architect pool via an interactive **Teams Adaptive Card** with tracked ownership (`NotifyArchitect`);
+* answers read-only review status queries (**Mode C — Status Lookup**).
 
-An optional AI layer can summarise findings; it **never** decides outcomes, severities, or approvals.
+A companion **stdlib-only Python deterministic engine** (`POST /review` HTTP API + CLI) can be connected to Copilot Studio via an **OpenAPI Custom Connector** for reproducible `CAC-*` checks. Final technical validation and sign-off always remain with a **human security architect**.
+
+## Chatbot, Copilot Studio & Power Automate Screenshots
+
+### 1. Copilot Chat — Guided Triage (Mode A)
+![Copilot Chat — Mode A: Guided Triage](docs/img/01-copilot-chat-triage.png)
+
+### 2. Copilot Chat — Quick Review Backed by Real Engine Output (Mode B)
+All `CAC-*` findings, evidence, framework references, and 4 open questions shown in the chat card come from running the Python engine on synthetic `examples/sample_architecture.txt`.
+
+![Copilot Chat — Mode B: Quick Review](docs/img/02-copilot-chat-review.png)
+
+### 3. Microsoft Copilot Studio Configuration (Anonymized)
+Authoring overview of `CyberArch Reviewer`: model (`GPT-5 Auto, preview`), system instructions with guardrails and embedded `F01–F13` rules, 5 topics, 3 KB Excel sheets, 7 PoC tools (including disabled `ReadTriageFlags` and connected `PMO Tracking Agent`), plus the `CyberArchReviewAPI` (`POST /review`) extension connector.
+
+![Microsoft Copilot Studio Configuration](docs/img/03-copilot-studio-config.png)
+
+### 4. Power Automate Flows & Teams Adaptive Card (Anonymized)
+9-step `NotifyArchitect` cloud flow designer, Teams Adaptive Card preview (*"Take Ownership"*), and 6-step `PrepareTemplates` companion flow summary.
+
+![Power Automate Flows and Teams Adaptive Card](docs/img/04-power-automate-flow.png)
 
 ## Architecture
-```mermaid
-flowchart LR
-    U[Chat User / Copilot Studio] -->|triage & quick review| CS[Conversational Agent<br/>Topics + Guardrails + KB]
-    CS -->|POST /review| API[Stdlib HTTP Server<br/>server.py]
-    IN[CLI architecture description] --> P[DSL parser]
-    API --> P
-    P --> M[model]
-    M --> D[Mermaid diagram]
-    M --> E[deterministic rule engine]
-    CT[(controls.json)] --> E
-    E --> R[Markdown / JSON report]
-    E -. findings only .-> AI[optional LLM, OpenAI-compatible API] -.-> R
-    R --> API
-    R --> N[Notifier: stdout / webhook]
-    R --> X[--fail-on exit code]
-```
+See the Mermaid diagram in the Italian section (`Teams / Web Chat → Copilot Studio → Power Automate / SharePoint KB / PMO Agent / Python POST /review API`).
 
-## Installation
-Python standard library only (>= 3.9): nothing to install, no virtualenv.
+## Three conversational modes
+Detailed docs in [`docs/copilot-studio/`](docs/copilot-studio/README.md):
+* **Mode A — Guided Triage**: checks for KB duplicates, collects mandatory intake areas one question at a time, maps *"Don't know"* to `TBD`, and invokes `PrepareTemplates`. *(Process boundary: automatic mailbox attachment ingestion is not assumed — users upload the completed Flows Table in chat.)*
+* **Mode B — Quick Review**: validates flow fields (`BLANK`, `TBD`, `INSUFFICIENT` → stop & fix; `WARNING` → clarify), queries KB sources and `POST /review`, and outputs an advisory Pre-Review Report (`Proceed`, `Proceed with observations`, `Requires clarification`, `Reject`).
+* **Mode C — Status Lookup (Read-Only)**: returns final outcomes from the KB first; otherwise queries the connected PMO sub-agent read-only without inventing dates or decisions.
+
+## Knowledge Base & Power Automate flows
+* **Knowledge Base (`reviews_knowledge.xlsx`, indicative PoC figures)**: `Reviews` (40+ historical reviews), `Remarks` (19+ categorized observations), `Guidelines` (29 cross-domain guidelines).
+* **Power Automate flows**: `PrepareTemplates` (6-step conditional template preparation + Outlook delivery) and `NotifyArchitect` (9-step JSON parsing, parallel flag/recommendation formatting, Teams Adaptive Card ownership claim, tracking row, email brief, and channel confirmation). Production hardening items (timeouts, retries, concurrent-claim locking) are noted transparently.
+
+## Python Engine / REST API Extension
+Stdlib-only Python (>= 3.9) service exposing `GET /health` and `POST /review` (optional `X-API-Key` via `CAC_API_KEY`) with 13 deterministic `CAC-*` controls mapped indicatively to OWASP ASVS, NIST CSF 2.0, NIST SP 800-53 r5, and CIS Controls v8.
+
 ```bash
-git clone <repo-url> cyber-arch-copilot && cd cyber-arch-copilot
 export PYTHONPATH=src
-python3 -m cyber_arch_copilot list-controls
-```
-
-## Usage (CLI and HTTP API)
-```bash
-# Local CLI
-python3 -m cyber_arch_copilot list-controls
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --no-ai
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --format json --fail-on high --no-ai
-python3 -m cyber_arch_copilot review  examples/sample_architecture.txt --framework nist_800_53 --output report.md --no-ai
-python3 -m cyber_arch_copilot diagram examples/sample_architecture.txt
-
-# Stdlib HTTP server for agent connectors / actions (POST /review, GET /health)
 export CAC_API_KEY="optional-shared-secret"
 python3 -m cyber_arch_copilot serve --host 127.0.0.1 --port 8080
 ```
-`review` options: `--controls` (custom controls JSON), `--framework`, `--format md|json`, `--output`, `--no-ai`, `--fail-on low|medium|high|critical` (exit 1 on a failure at or above the threshold), `--notify stdout|webhook` (`WEBHOOK_URL`). AI layer: `LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`.
 
-Conversation example rendered in HTML from **real** `POST /review` output (`Esempio di conversazione (resa dal motore)` — not a Copilot Studio UI screenshot): `docs/img/06-conversation-example.png`. CLI and test screenshots: `docs/img/01-list-controls.png` .. `05-tests.png`.
+CLI commands, `curl` examples, DSL input syntax, and terminal captures live in the technical appendix: **[`docs/cli.md`](docs/cli.md)**.
+Tests: `/usr/bin/python3 -I -m unittest -v` (24 passing).
 
-![Esempio di conversazione (resa dal motore)](docs/img/06-conversation-example.png)
-
-## Copilot Studio pattern
-Full documentation for the conversational layer lives in [`docs/copilot-studio/`](docs/copilot-studio/README.md):
-* [Conversational flow, Knowledge Sources, generic connectors, and HTTP API integration](docs/copilot-studio/README.md)
-* [Topics and generic system instructions + guardrails](docs/copilot-studio/topics-and-instructions.md)
-* [Synthetic conversation examples (Triage, Quick Review, Status)](docs/copilot-studio/conversations.md)
-
-## Input format
-One element per line; `#` for comments. Entirely invented data (`examples/sample_architecture.txt`):
-```text
-system: Demo Shop
-component web [webapp] internet_facing=true waf=false
-component orders_db [datastore] encryption_at_rest=true internet_facing=false backup=unknown
-flow user -> web protocol=https auth=none
-setting mfa=true
-```
-An unstated (or `unknown`) attribute yields an `open` outcome with a question, never a silent `pass`.
-
-## Sample output
-```text
-Summary: fail=4, pass=5, unknown=4
-| CAC-AUTH-02 Authenticated service-to-service flows | high | FAIL | user->web: auth=none |
-| CAC-NET-02 Data stores not exposed to the internet | critical | PASS | 1 element(s) checked |
-| CAC-REC-01 Backups for data stores | medium | OPEN | orders_db: attribute 'backup' not stated |
-```
-
-## Extending
-**New control**: add an object to a JSON file (same structure as `data/controls.json`) and pass it with `--controls` (example in the Italian section). **New notification channel (adapter)**: subclass `Notifier` (`integrations.py`) implementing `send(title, body, payload=None)`, then add it to the `--notify` choices in `cli.py`.
-
-## Safety, dry-run, idempotency, audit
-* The tool is **read-only**: it changes nothing and opens no connection unless explicitly requested (LLM / webhook); `serve` binds to `127.0.0.1` by default and supports constant-time `X-API-Key` validation (`CAC_API_KEY`).
-* **Idempotent**: same input + same controls = same report (deterministic engine; AI can be disabled with `--no-ai`).
-* The AI only receives findings and never decides outcomes or severities; an AI failure never blocks the deterministic result.
-* No secrets in code: keys come from environment variables only.
-* Traceability: every finding carries evidence, severity and framework references; `--fail-on` makes the outcome enforceable in a pipeline.
+## Security, governance & human-in-the-loop
+* **Advisory pre-review only**: no autonomous approval or rejection; human architects validate every indicator.
+* **Grounded responses**: never invents similar projects, dates, statuses, or KB guidance; separates user facts, automatic flags, and historical matches.
+* **Architect privacy**: assigned architect name is not disclosed before confirmed ownership.
+* **Safe deterministic backend**: binds `127.0.0.1` by default, constant-time `X-API-Key` check, env-only secrets, fully idempotent; optional LLM receives findings only and never sets outcomes or severities.
 
 ## Repo layout
-See the tree in the Italian section. Tests: `/usr/bin/python3 -I -m unittest -v`.
+See the directory tree in the Italian section.
 
 ## Public sources
 OWASP ASVS, NIST CSF 2.0, NIST SP 800-53 r5, CIS Controls v8 (URLs above). Controls are an original synthesis; mappings are indicative, not an official crosswalk.
 
 ## Contacts
-For further information, please reach out via email.
+For further information: **luigidm91@gmail.com**
 
 ## License
 MIT (see `LICENSE`). Personal portfolio project written from scratch from public documentation.

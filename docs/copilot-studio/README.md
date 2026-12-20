@@ -149,3 +149,9 @@ paths:
 ## Further Reading
 - [Topics and System Instructions](topics-and-instructions.md)
 - [Synthetic Conversation Examples](conversations.md)
+
+## Anonymized UI Screenshots
+- [Mode A — Guided Triage Chat](../img/01-copilot-chat-triage.png)
+- [Mode B — Quick Review Chat (real `POST /review` output)](../img/02-copilot-chat-review.png)
+- [Copilot Studio Configuration Overview](../img/03-copilot-studio-config.png)
+- [Power Automate Flows & Adaptive Card Preview](../img/04-power-automate-flow.png)
