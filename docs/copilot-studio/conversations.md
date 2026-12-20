@@ -67,7 +67,7 @@ The engine output in Mode B comes directly from executing `POST /review` on the 
 >
 > **Preliminary Advisory Assessment:** `High` risk — **Requires clarification / remediation** before sign-off.
 
-See the rendered engine conversation screenshot: [Esempio di conversazione (resa dal motore)](../img/06-conversation-example.png).
+See the rendered engine conversation screenshot: [Esempio di conversazione (resa dal motore)](../img/06-conversation-example.png) *(mixed IT UI labels / EN rule titles & questions from `controls.json`)*.
 
 ---
 

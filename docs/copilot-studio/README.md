@@ -1,6 +1,6 @@
 # Copilot Studio Conversational Pattern & HTTP API Integration
 
-This guide documents a generic conversational architecture pattern (designed for **Microsoft Copilot Studio** or an equivalent enterprise chat orchestrator) that wraps `cyber-arch-copilot` as a deterministic security pre-review backend.
+This guide documents a generic conversational architecture pattern (designed for **Microsoft Copilot Studio** or an equivalent enterprise chat orchestrator) that wraps `cyber-arch-copilot` as a deterministic security pre-review backend. *Note: no Power Platform `.zip` export or importable Copilot Studio YAML is included, and the Custom Connector has **not** been tested live in a Copilot Studio tenant.*
 
 ## 1. Objective
 

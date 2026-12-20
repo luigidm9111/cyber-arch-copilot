@@ -52,4 +52,6 @@ curl -s -X POST http://127.0.0.1:8080/review \
 ![tests](img/05-tests.png)
 
 ### Legacy Engine Conversation Render
+> *Language note (IT/EN):* Italian UI framing labels (`CONTROLLI FAIL`, `CONTROLLI PASS`, `DOMANDE APERTE`) are intentionally paired with English rule titles/questions emitted directly by `controls.json` / `engine.py`.
+
 ![engine conversation](img/06-conversation-example.png)

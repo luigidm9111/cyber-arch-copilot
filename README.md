@@ -4,8 +4,8 @@
 
 **Lingua / Language:** [Italiano](#italiano) · [English](#english)
 
-> **Disclaimer (IT/EN):** Progetto personale di portfolio non affiliato a Microsoft, OWASP, NIST o CIS. Le schermate di Microsoft Teams, Copilot Studio e Power Automate sono **ricostruzioni demo pulite e anonimizzate** basate sull'architettura del PoC (istruzioni, topic, Knowledge Base, flussi Power Automate), popolate con dati **interamente sintetici** (`Demo Shop`, `demo-env`, `REQ-2026-0042`, indirizzi `*.example`) e risultati **reali** del motore Python (`examples/sample_architecture.txt`). Nessun logo aziendale, nome reale, email interna o ID tenant è presente nel repository.
-> *Personal portfolio project not affiliated with Microsoft, OWASP, NIST, or CIS. Teams, Copilot Studio, and Power Automate screenshots are clean, anonymized demo reconstructions based on the PoC architecture, using 100% synthetic data and real outputs from the deterministic Python engine. No corporate logos, real names, internal emails, or tenant IDs are included.*
+> **Disclaimer (IT/EN):** Progetto personale di portfolio non affiliato a Microsoft, OWASP, NIST o CIS. Questo repository fornisce un **architecture pattern documentato + API/motore deterministico Python (solo stdlib)** — **non** include export Power Platform (`.zip`) né YAML importabili di Copilot Studio. Le schermate di Teams, Copilot Studio e Power Automate sono **mockup/ricostruzioni demo pulite e anonimizzate** basate sull'architettura del PoC, popolate con dati **interamente sintetici** (`Demo Shop`, `demo-env`, `REQ-2026-0042`, indirizzi `*.example`) e risultati **reali** del motore Python (`examples/sample_architecture.txt`). Il **Custom Connector OpenAPI non è stato testato live in un tenant Copilot Studio**. Nessun logo aziendale, nome reale, email interna o ID tenant è presente nel repository.
+> *Personal portfolio project not affiliated with Microsoft, OWASP, NIST, or CIS. This repository provides a **documented architecture pattern + stdlib-only deterministic Python engine/API** — it does **not** include Power Platform `.zip` exports or importable Copilot Studio YAML. Teams, Copilot Studio, and Power Automate screenshots are clean, anonymized mockups/reconstructions based on the PoC architecture, using 100% synthetic data and real outputs from the Python engine. The **OpenAPI Custom Connector has not been tested live in a Copilot Studio tenant**. No corporate logos, real names, internal emails, or tenant IDs are included.*
 
 ---
 
@@ -17,7 +17,7 @@
 ## Cos'è e che problema risolve
 Le revisioni di sicurezza architetturali partono spesso da email non strutturate, template inviati a mano e checklist applicate manualmente: un processo lento, poco ripetibile e soggetto a dimenticanze.
 
-**`cyber-arch-copilot` nasce come chatbot aziendale realizzato con Microsoft Copilot Studio e Power Automate**, pensato per guidare richiedenti e architetti in linguaggio naturale direttamente in Microsoft Teams (o via web):
+**`cyber-arch-copilot` fornisce un architecture pattern documentato + API/motore deterministico Python (solo stdlib)** per un chatbot basato su Microsoft Copilot Studio e Power Automate (non include export Power Platform `.zip` né YAML Copilot Studio; le schermate sono mockup/ricostruzioni anonimizzate), pensato per guidare richiedenti e architetti in linguaggio naturale in Microsoft Teams (o via web):
 * raccoglie in chat tutte le informazioni obbligatorie di intake (**Modalità A — Triage**);
 * automatizza la preparazione e l'invio dei template pertinenti via **Power Automate** (`PrepareTemplates`);
 * valida la Flows Table compilata, interroga la **Knowledge Base storica** e produce un **Pre-Review Report** con flag di rischio e domande aperte (**Modalità B — Quick Review**);
@@ -38,8 +38,10 @@ L'utente avvia `quick review Demo Shop` e carica la Flows Table compilata. Il ch
 
 ![Chat Copilot — Modalità B: Quick Review](docs/img/02-copilot-chat-review.png)
 
+> *Nota illustrativa UI:* nella tabella `1. FLOWS ANALYZED` la voce `Review key rotation` su `api -> pay_gateway` è una **nota illustrativa UI** (non emessa da `engine.py`/`controls.json`, che produce esattamente `4 FAIL`, `5 PASS`, `4 OPEN`).
+
 ### 3. Configurazione Microsoft Copilot Studio (anonimizzata)
-Vista authoring dell'agente `CyberArch Reviewer`: modello (`GPT-5 Auto, preview`), istruzioni di sistema con guardrail anti-allucinazione e regole `F01–F13` integrate, 5 topic (`Quick_Review`, `Triage_Intake`, `Status_Lookup`, topic di sistema), 3 fogli Knowledge Base (`Reviews`, `Remarks`, `Guidelines`), 7 strumenti del PoC (incluso il connettore `ReadTriageFlags` disabilitato e il sub-agente `PMO Tracking Agent`) più il connettore di estensione `CyberArchReviewAPI` (`POST /review`).
+Vista authoring dell'agente `CyberArch Reviewer`: modello (`GPT-5 Auto, preview`), istruzioni di sistema con guardrail anti-allucinazione e regole `F01–F13` integrate, 5 topic (`Quick_Review`, `Triage_Intake`, `Status_Lookup`, topic di sistema), 3 fogli Knowledge Base (`Reviews`, `Remarks`, `Guidelines` — conteggi `40+`, `19+`, `29` indicativi e anonimizzati di riferimento del PoC), 7 strumenti del PoC (incluso il connettore `ReadTriageFlags` disabilitato e il sub-agente `PMO Tracking Agent`) più il connettore di estensione `CyberArchReviewAPI` (`POST /review`, **non testato live in un tenant Copilot Studio**).
 
 ![Configurazione Microsoft Copilot Studio](docs/img/03-copilot-studio-config.png)
 
@@ -70,7 +72,7 @@ Documentazione dettagliata in [`docs/copilot-studio/`](docs/copilot-studio/READM
 * **Modalità C — Status Lookup (sola lettura)**: consulta prima gli esiti definitivi nella KB storica (`Approved`, `Approved with observations`, `Rejected`); in assenza di esito finale interroga in sola lettura il sub-agente PMO collegato senza inventare date o decisioni.
 
 ## Knowledge Base e flussi Power Automate
-* **Knowledge Base strutturata (`reviews_knowledge.xlsx`, dati indicativi PoC)**:
+* **Knowledge Base strutturata (`reviews_knowledge.xlsx`, cifre indicative anonimizzate di riferimento del PoC)**:
   * `Reviews` (40+ review storiche indicizzate)
   * `Remarks` (19+ osservazioni granulari per categoria e severità)
   * `Guidelines` (29 linee guida trasversali: API, Secrets, Crypto, IAM, Network, SSDLC, TPRM, Privacy)
@@ -87,7 +89,9 @@ export CAC_API_KEY="chiave-segreta-opzionale"
 python3 -m cyber_arch_copilot serve --host 127.0.0.1 --port 8080
 ```
 
-Per i comandi CLI, gli esempi `curl`, il formato input DSL e gli screenshot da terminale consulta l'appendice tecnica: **[`docs/cli.md`](docs/cli.md)**.
+> *Nota runtime:* il **Custom Connector OpenAPI non è stato testato live in un tenant Copilot Studio**.
+
+Per i comandi CLI, gli esempi `curl`, il formato input DSL e gli screenshot da terminale (incluso `docs/img/06-conversation-example.png`, con etichette UI IT e titoli/domande EN da `controls.json`) consulta l'appendice tecnica: **[`docs/cli.md`](docs/cli.md)**.
 Test automatici: `/usr/bin/python3 -I -m unittest -v` (24 test superati).
 
 ## Sicurezza, governance e human-in-the-loop
@@ -133,7 +137,7 @@ MIT (vedi `LICENSE`). Progetto personale di portfolio scritto da zero da documen
 ## What it is & problem solved
 Security architecture reviews commonly start from unstructured emails, manually sent spreadsheets, and ad-hoc checklists: slow, inconsistent, and error-prone.
 
-**`cyber-arch-copilot` is built primarily as a conversational chatbot using Microsoft Copilot Studio and Power Automate**, enabling requestors and architects to run intake and pre-reviews in natural language directly in Microsoft Teams (or web chat):
+**`cyber-arch-copilot` provides a documented architecture pattern + deterministic stdlib-only Python engine/API** for a Microsoft Copilot Studio and Power Automate chatbot (no Power Platform `.zip` exports or importable Copilot Studio YAML are included; UI screenshots are anonymized mockups/reconstructions), enabling requestors and architects to run intake and pre-reviews in natural language in Microsoft Teams (or web chat):
 * guides requestors through mandatory intake areas one question at a time (**Mode A — Triage**);
 * automates template preparation and email dispatch via **Power Automate** (`PrepareTemplates`);
 * validates uploaded Flows Tables, queries historical **Knowledge Base** sheets, and generates a structured **Pre-Review Report** with risk indicators and open questions (**Mode B — Quick Review**);
@@ -152,8 +156,10 @@ All `CAC-*` findings, evidence, framework references, and 4 open questions shown
 
 ![Copilot Chat — Mode B: Quick Review](docs/img/02-copilot-chat-review.png)
 
+> *Illustrative UI note:* in table `1. FLOWS ANALYZED`, the label `Review key rotation` on `api -> pay_gateway` is an **illustrative UI annotation** (not emitted by `engine.py`/`controls.json`, which outputs `4 FAIL`, `5 PASS`, `4 OPEN`).
+
 ### 3. Microsoft Copilot Studio Configuration (Anonymized)
-Authoring overview of `CyberArch Reviewer`: model (`GPT-5 Auto, preview`), system instructions with guardrails and embedded `F01–F13` rules, 5 topics, 3 KB Excel sheets, 7 PoC tools (including disabled `ReadTriageFlags` and connected `PMO Tracking Agent`), plus the `CyberArchReviewAPI` (`POST /review`) extension connector.
+Authoring overview of `CyberArch Reviewer`: model (`GPT-5 Auto, preview`), system instructions with guardrails and embedded `F01–F13` rules, 5 topics, 3 KB Excel sheets (`40+`, `19+`, `29` are indicative anonymized reference figures from the PoC), 7 PoC tools (including disabled `ReadTriageFlags` and connected `PMO Tracking Agent`), plus the `CyberArchReviewAPI` (`POST /review`) extension connector (**not tested live in a Copilot Studio tenant**).
 
 ![Microsoft Copilot Studio Configuration](docs/img/03-copilot-studio-config.png)
 
@@ -172,7 +178,7 @@ Detailed docs in [`docs/copilot-studio/`](docs/copilot-studio/README.md):
 * **Mode C — Status Lookup (Read-Only)**: returns final outcomes from the KB first; otherwise queries the connected PMO sub-agent read-only without inventing dates or decisions.
 
 ## Knowledge Base & Power Automate flows
-* **Knowledge Base (`reviews_knowledge.xlsx`, indicative PoC figures)**: `Reviews` (40+ historical reviews), `Remarks` (19+ categorized observations), `Guidelines` (29 cross-domain guidelines).
+* **Knowledge Base (`reviews_knowledge.xlsx`, indicative anonymized reference figures from the PoC)**: `Reviews` (40+ historical reviews), `Remarks` (19+ categorized observations), `Guidelines` (29 cross-domain guidelines).
 * **Power Automate flows**: `PrepareTemplates` (6-step conditional template preparation + Outlook delivery) and `NotifyArchitect` (9-step JSON parsing, parallel flag/recommendation formatting, Teams Adaptive Card ownership claim, tracking row, email brief, and channel confirmation). Production hardening items (timeouts, retries, concurrent-claim locking) are noted transparently.
 
 ## Python Engine / REST API Extension
@@ -184,7 +190,9 @@ export CAC_API_KEY="optional-shared-secret"
 python3 -m cyber_arch_copilot serve --host 127.0.0.1 --port 8080
 ```
 
-CLI commands, `curl` examples, DSL input syntax, and terminal captures live in the technical appendix: **[`docs/cli.md`](docs/cli.md)**.
+> *Runtime note:* the **OpenAPI Custom Connector has not been tested live in a Copilot Studio tenant**.
+
+CLI commands, `curl` examples, DSL input syntax, and terminal captures (including `docs/img/06-conversation-example.png`, which pairs IT UI labels with EN rule titles/questions from `controls.json`) live in the technical appendix: **[`docs/cli.md`](docs/cli.md)**.
 Tests: `/usr/bin/python3 -I -m unittest -v` (24 passing).
 
 ## Security, governance & human-in-the-loop
