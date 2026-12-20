@@ -22,6 +22,9 @@ def build_parser():
     r.add_argument("--notify", choices=["stdout", "webhook"])
     d = sub.add_parser("diagram", help="emit a Mermaid diagram")
     d.add_argument("file")
+    sv = sub.add_parser("serve", help="HTTP service exposing POST /review (for agent actions)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8080)
     sub.add_parser("list-controls", help="list the bundled controls")
     return p
 
@@ -31,6 +34,10 @@ def main(argv=None):
     if a.cmd == "list-controls":
         for c in engine.load_controls():
             print("%-14s %-8s %s" % (c["id"], c["severity"], c["title"]))
+        return 0
+    if a.cmd == "serve":
+        from .server import serve
+        serve(a.host, a.port)
         return 0
     try:
         arch = parse_architecture(Path(a.file).read_text())
